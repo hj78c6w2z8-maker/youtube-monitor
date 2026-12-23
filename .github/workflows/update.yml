@@ -1,0 +1,32 @@
+name: Update monitor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5,17 * * *"   # двічі на день (час UTC)
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: history.json
+          key: history-${{ github.run_id }}
+          restore-keys: history-
+      - run: python3 monitor.py
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
